@@ -86,25 +86,6 @@ html, body {
   border-radius: 6px;
 }
 
-.ide-logo img {
-  width: 24px;
-  height: 24px;
-  object-fit: cover;
-  border-radius: 5px;
-}
-
-.ide-logo-dark {
-  display: none;
-}
-
-:root[data-theme="dark"] .ide-logo-dark {
-  display: block;
-}
-
-:root[data-theme="dark"] .ide-logo-light {
-  display: none;
-}
-
 .ide-logo:hover {
   background: var(--bg-hover);
 }
