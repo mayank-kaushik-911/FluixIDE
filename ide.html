@@ -70,8 +70,8 @@
       </div>
       <div class="activity-bottom">
         <button class="activity-btn" id="open-cloud-modal-btn" title="Cloud Sync Settings"><i class="codicon codicon-cloud"></i></button>
-        <button class="activity-btn hide-mobile" title="Accounts"><i class="codicon codicon-account"></i></button>
-        <button class="activity-btn hide-mobile" title="Settings"><i class="codicon codicon-settings-gear"></i></button>
+        <button class="activity-btn hide-mobile" id="account-btn" title="Accounts"><i class="codicon codicon-account"></i></button>
+        <button class="activity-btn hide-mobile" id="settings-btn" title="Settings"><i class="codicon codicon-settings-gear"></i></button>
       </div>
     </aside>
 
@@ -101,6 +101,7 @@
         <div class="accordion-row"><i class="codicon codicon-chevron-right"></i> Timeline</div>
       </div>
     </aside>
+    <div class="pane-resizer pane-resizer-right" id="explorer-resizer" role="separator" aria-label="Resize files panel" aria-controls="explorer-sidebar" aria-orientation="vertical" tabindex="0"></div>
 
     <aside class="explorer-sidebar hidden" id="scm-sidebar">
       <div class="sidebar-header">
@@ -165,6 +166,7 @@
       </div>
 
       <div class="bottom-panel" id="bottom-panel">
+        <div class="pane-resizer pane-resizer-top" id="panel-resizer" role="separator" aria-label="Resize terminal panel" aria-controls="bottom-panel" aria-orientation="horizontal" tabindex="0"></div>
         <div class="panel-header">
           <div class="panel-tabs">
             <button class="panel-tab" data-tab="problems">Problems</button>
@@ -192,6 +194,7 @@
       </div>
     </section>
 
+    <div class="pane-resizer pane-resizer-left" id="ai-resizer" role="separator" aria-label="Resize AI chat panel" aria-controls="ai-sidebar" aria-orientation="vertical" tabindex="0"></div>
     <aside class="ai-sidebar" id="ai-sidebar">
       <div class="sidebar-header">
         <span>CHAT</span>
@@ -253,6 +256,14 @@
         <div id="user-workspaces-list" style="display:flex;flex-direction:column;gap:6px;"></div>
       </div>
       <button id="close-modal-btn" class="modal-close-link">Close</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay hidden" id="utility-modal">
+    <div class="modal-card utility-modal-card">
+      <h3 id="utility-modal-title">Settings</h3>
+      <div id="utility-modal-content"></div>
+      <button id="close-utility-modal-btn" class="modal-close-link">Close</button>
     </div>
   </div>
 
