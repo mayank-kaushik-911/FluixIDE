@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FluixIDE — Cloud Codespaces in Your Browser</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="landing-body">
+
+  <div class="liquid-bg-wrap">
+    <canvas id="liquid-canvas"></canvas>
+  </div>
+
+  <nav class="landing-nav">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>FluixIDE</span>
+    </div>
+    <div id="landing-theme-slot"></div>
+  </nav>
+
+  <main class="hero-section">
+    <div class="hero-glass-panel">
+      <span class="hero-badge">Instant Browser IDE • All Languages • AI Agent</span>
+      <h1>Code anywhere.<br />Sync with one code.</h1>
+      <p class="hero-sub">
+        Launch a full Monaco workspace on phone, tablet, or desktop. Create files in any language, run code, and build faster with Fluix AI.
+      </p>
+
+      <div class="hero-actions">
+        <a href="ide.html" class="btn-primary">New Project</a>
+        <a href="https://github.com" target="_blank" rel="noopener" class="btn-secondary">GitHub</a>
+      </div>
+
+      <form class="sync-box" id="open-code-form">
+        <input type="text" id="landing-code-input" placeholder="Enter Sync Code (e.g. FLUIX-4821)" autocomplete="off" />
+        <button type="submit" class="btn-secondary">Open</button>
+      </form>
+    </div>
+
+    <div class="feature-grid">
+      <div class="feature-card">
+        <h3>Multi-File AI Agent</h3>
+        <p>Create, edit, and delete files across your entire project from a single chat prompt.</p>
+      </div>
+      <div class="feature-card">
+        <h3>Cross-Device Sync</h3>
+        <p>Save your workspace under a unique sync code and resume seamlessly on any screen.</p>
+      </div>
+      <div class="feature-card">
+        <h3>Built-In Terminal</h3>
+        <p>Run JavaScript, preview live web apps, manage files, and commit changes right in the browser.</p>
+      </div>
+    </div>
+  </main>
+
+  <script src="cloud.js"></script>
+  <script src="liquid-toggle.js"></script>
+  <script>
+    const savedTheme = localStorage.getItem("fluix_theme") || "dark";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+
+    const landingToggle = mountLiquidToggle(document.getElementById("landing-theme-slot"), {
+      checked: savedTheme === "dark",
+      tone: savedTheme,
+      size: 26,
+      sound: true,
+      icons: { off: NimbusToggleIcons.sun, on: NimbusToggleIcons.moon },
+      onCheckedChange: (isDark) => {
+        const next = isDark ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("fluix_theme", next);
+        landingToggle.setTone(next);
+      },
+    });
+
+    document.getElementById("open-code-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const code = document.getElementById("landing-code-input").value.trim().toUpperCase();
+      window.location.href = code ? `ide.html?code=${encodeURIComponent(code)}` : "ide.html";
+    });
+
+    const canvas = document.getElementById("liquid-canvas");
+    const ctx = canvas.getContext("2d");
+    let width = 0;
+    let height = 0;
+    let pointer = { x: 0.5, y: 0.4 };
+    let tick = 0;
+
+    function resizeCanvas() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+    window.addEventListener("pointermove", (e) => {
+      pointer.x = e.clientX / Math.max(1, width);
+      pointer.y = e.clientY / Math.max(1, height);
+    });
+    resizeCanvas();
+
+    function drawLiquidBg() {
+      tick += 0.012;
+      const isDark = document.documentElement.getAttribute("data-theme") !== "light";
+      ctx.clearRect(0, 0, width, height);
+
+      const blobs = isDark
+        ? [
+            { x: 0.25 + Math.sin(tick) * 0.12, y: 0.3 + Math.cos(tick * 0.8) * 0.1, r: 0.42, c: "rgba(47, 129, 247, 0.24)" },
+            { x: 0.75 + Math.cos(tick * 0.9) * 0.12, y: 0.65 + Math.sin(tick * 0.7) * 0.1, r: 0.46, c: "rgba(56, 189, 248, 0.16)" },
+            { x: pointer.x, y: pointer.y, r: 0.32, c: "rgba(99, 102, 241, 0.18)" },
+          ]
+        : [
+            { x: 0.25 + Math.sin(tick) * 0.12, y: 0.3 + Math.cos(tick * 0.8) * 0.1, r: 0.42, c: "rgba(76, 120, 184, 0.22)" },
+            { x: 0.75 + Math.cos(tick * 0.9) * 0.12, y: 0.65 + Math.sin(tick * 0.7) * 0.1, r: 0.46, c: "rgba(100, 149, 214, 0.18)" },
+            { x: pointer.x, y: pointer.y, r: 0.32, c: "rgba(120, 152, 204, 0.2)" },
+          ];
+
+      const maxDim = Math.max(width, height);
+      blobs.forEach((b) => {
+        const cx = b.x * width;
+        const cy = b.y * height;
+        const radius = b.r * maxDim;
+        const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+        grad.addColorStop(0, b.c);
+        grad.addColorStop(1, "transparent");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+      });
+
+      requestAnimationFrame(drawLiquidBg);
+    }
+
+    drawLiquidBg();
+  </script>
+</body>
+</html>
