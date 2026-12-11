@@ -681,12 +681,85 @@ body {
 }
 
 .bottom-panel {
+  position: relative;
   height: 210px;
   flex-shrink: 0;
   background: var(--bg-panel);
   border-top: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
+}
+
+.panel-resize-handle,
+.ai-resize-handle {
+  position: absolute;
+  z-index: 20;
+  touch-action: none;
+  user-select: none;
+}
+
+.panel-resize-handle {
+  top: -4px;
+  left: 0;
+  width: 100%;
+  height: 8px;
+  cursor: row-resize;
+}
+
+.panel-resize-handle::after,
+.ai-resize-handle::after {
+  content: "";
+  position: absolute;
+  background: transparent;
+  transition: background-color 0.15s ease;
+}
+
+.panel-resize-handle::after {
+  top: 3px;
+  left: 0;
+  width: 100%;
+  height: 2px;
+}
+
+.ai-resize-handle {
+  top: 0;
+  left: -4px;
+  width: 8px;
+  height: 100%;
+  cursor: col-resize;
+}
+
+.ai-resize-handle::after {
+  top: 0;
+  left: 3px;
+  width: 2px;
+  height: 100%;
+}
+
+.panel-resize-handle:hover::after,
+.panel-resize-handle:focus-visible::after,
+.ai-resize-handle:hover::after,
+.ai-resize-handle:focus-visible::after,
+.panel-resize-handle.resizing::after,
+.ai-resize-handle.resizing::after {
+  background: var(--accent);
+}
+
+.panel-resize-handle:focus-visible,
+.ai-resize-handle:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.is-resizing-panels {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.is-resizing-panels .editor-container,
+.is-resizing-panels .terminal-body,
+.is-resizing-panels .ai-messages {
+  pointer-events: none;
 }
 
 .bottom-panel.preview-active {
@@ -902,6 +975,7 @@ body {
 }
 
 .ai-sidebar {
+  position: relative;
   width: 300px;
   flex-shrink: 0;
   background: var(--bg-panel);
@@ -1290,6 +1364,11 @@ body {
 
   .ai-sidebar {
     width: min(320px, calc(100vw - 42px));
+  }
+
+  .panel-resize-handle,
+  .ai-resize-handle {
+    display: none;
   }
 
   .bottom-panel {

@@ -393,6 +393,113 @@ const aiSidebar = document.getElementById("ai-sidebar");
 const mobileBackdrop = document.getElementById("mobile-backdrop");
 const navExplorerBtn = document.getElementById("nav-explorer-btn");
 const navScmBtn = document.getElementById("nav-scm-btn");
+const bottomPanel = document.getElementById("bottom-panel");
+const panelResizeHandle = document.getElementById("panel-resize-handle");
+const aiResizeHandle = document.getElementById("ai-resize-handle");
+
+const PANEL_HEIGHT_KEY = "fluix_panel_height";
+const AI_WIDTH_KEY = "fluix_ai_width";
+
+function clamp(value, min, max) {
+  return Math.min(Math.max(value, min), max);
+}
+
+function restorePanelSizes() {
+  if (isPhoneViewport() || isTabletViewport()) {
+    bottomPanel.style.removeProperty("height");
+    aiSidebar.style.removeProperty("width");
+    return;
+  }
+
+  const savedPanelHeight = Number.parseInt(localStorage.getItem(PANEL_HEIGHT_KEY), 10);
+  const savedAiWidth = Number.parseInt(localStorage.getItem(AI_WIDTH_KEY), 10);
+
+  if (Number.isFinite(savedPanelHeight)) {
+    bottomPanel.style.height = `${clamp(savedPanelHeight, 120, window.innerHeight * 0.65)}px`;
+  }
+  if (Number.isFinite(savedAiWidth)) {
+    aiSidebar.style.width = `${clamp(savedAiWidth, 240, window.innerWidth * 0.55)}px`;
+  }
+}
+
+function setupResizeHandle(handle, axis, element, storageKey, options) {
+  let startPosition = 0;
+  let startSize = 0;
+
+  const updateSize = (position) => {
+    const delta = axis === "horizontal" ? startPosition - position : position - startPosition;
+    const nextSize = clamp(startSize + delta, options.min, options.max());
+    element.style[options.property] = `${nextSize}px`;
+    handle.setAttribute("aria-valuenow", String(Math.round(nextSize)));
+    scheduleEditorLayout();
+  };
+
+  handle.addEventListener("pointerdown", (event) => {
+    if (isPhoneViewport() || isTabletViewport()) return;
+    event.preventDefault();
+    startPosition = axis === "horizontal" ? event.clientX : event.clientY;
+    startSize = element.getBoundingClientRect()[options.measure];
+    handle.setPointerCapture(event.pointerId);
+    handle.classList.add("resizing");
+    document.body.classList.add("is-resizing-panels");
+
+    const onMove = (moveEvent) => {
+      updateSize(axis === "horizontal" ? moveEvent.clientX : moveEvent.clientY);
+    };
+    const onUp = () => {
+      handle.removeEventListener("pointermove", onMove);
+      handle.removeEventListener("pointerup", onUp);
+      handle.removeEventListener("pointercancel", onUp);
+      handle.classList.remove("resizing");
+      document.body.classList.remove("is-resizing-panels");
+      localStorage.setItem(storageKey, String(parseFloat(element.style[options.property])));
+      scheduleEditorLayout();
+    };
+
+    handle.addEventListener("pointermove", onMove);
+    handle.addEventListener("pointerup", onUp);
+    handle.addEventListener("pointercancel", onUp);
+  });
+
+  handle.addEventListener("keydown", (event) => {
+    if (isPhoneViewport() || isTabletViewport()) return;
+    const decreaseKey = axis === "horizontal" ? "ArrowLeft" : "ArrowDown";
+    const increaseKey = axis === "horizontal" ? "ArrowRight" : "ArrowUp";
+    if (event.key !== decreaseKey && event.key !== increaseKey) return;
+
+    event.preventDefault();
+    const currentSize = element.getBoundingClientRect()[options.measure];
+    const direction = event.key === increaseKey ? 1 : -1;
+    const nextSize = clamp(currentSize + direction * 10, options.min, options.max());
+    element.style[options.property] = `${nextSize}px`;
+    handle.setAttribute("aria-valuenow", String(Math.round(nextSize)));
+    localStorage.setItem(storageKey, String(nextSize));
+    scheduleEditorLayout();
+  });
+}
+
+restorePanelSizes();
+
+setupResizeHandle(panelResizeHandle, "vertical", bottomPanel, PANEL_HEIGHT_KEY, {
+  property: "height",
+  measure: "height",
+  min: 120,
+  max: () => Math.max(120, window.innerHeight - 180),
+});
+
+setupResizeHandle(aiResizeHandle, "horizontal", aiSidebar, AI_WIDTH_KEY, {
+  property: "width",
+  measure: "width",
+  min: 240,
+  max: () => Math.max(240, window.innerWidth * 0.55),
+});
+
+panelResizeHandle.setAttribute("aria-valuemin", "120");
+panelResizeHandle.setAttribute("aria-valuemax", String(Math.round(window.innerHeight - 180)));
+panelResizeHandle.setAttribute("aria-valuenow", String(Math.round(bottomPanel.getBoundingClientRect().height)));
+aiResizeHandle.setAttribute("aria-valuemin", "240");
+aiResizeHandle.setAttribute("aria-valuemax", String(Math.round(window.innerWidth * 0.55)));
+aiResizeHandle.setAttribute("aria-valuenow", String(Math.round(aiSidebar.getBoundingClientRect().width)));
 
 function syncBackdrop() {
   if (!mobileBackdrop) return;
@@ -428,6 +535,7 @@ if (mobileBackdrop) {
 }
 
 window.addEventListener("resize", () => {
+  restorePanelSizes();
   syncBackdrop();
   if (editor) {
     editor.updateOptions({
@@ -885,7 +993,6 @@ const auxPanelView = document.createElement("div");
 auxPanelView.className = "aux-panel-view hidden";
 terminalBody.parentElement.appendChild(auxPanelView);
 const previewPanel = document.getElementById("preview-panel");
-const bottomPanel = document.getElementById("bottom-panel");
 
 document.getElementById("refresh-preview-btn").onclick = refreshPreview;
 document.getElementById("open-preview-btn").onclick = () => {
