@@ -32,6 +32,11 @@
     </div>
 
     <div class="titlebar-right">
+      <button id="github-auth-btn" class="sync-pill" title="Sign in with GitHub">
+        <i class="codicon codicon-github"></i>
+        <span id="github-user-label">Sign in</span>
+      </button>
+
       <button id="cloud-sync-btn" class="sync-pill" title="Save & Get Special Sync Code">
         <i class="codicon codicon-cloud-upload"></i>
         <span id="sync-code-display">Sync Code</span>
@@ -65,8 +70,8 @@
       </div>
       <div class="activity-bottom">
         <button class="activity-btn" id="open-cloud-modal-btn" title="Cloud Sync Settings"><i class="codicon codicon-cloud"></i></button>
-        <button class="activity-btn hide-mobile" id="account-btn" title="Account"><i class="codicon codicon-account"></i></button>
-        <button class="activity-btn hide-mobile" id="settings-btn" title="Settings"><i class="codicon codicon-settings-gear"></i></button>
+        <button class="activity-btn hide-mobile" title="Accounts"><i class="codicon codicon-account"></i></button>
+        <button class="activity-btn hide-mobile" title="Settings"><i class="codicon codicon-settings-gear"></i></button>
       </div>
     </aside>
 
@@ -96,7 +101,6 @@
         <div class="accordion-row"><i class="codicon codicon-chevron-right"></i> Timeline</div>
       </div>
     </aside>
-    <div class="pane-resizer pane-resizer-right" id="explorer-resizer" role="separator" aria-label="Resize files panel" aria-controls="explorer-sidebar" aria-orientation="vertical" tabindex="0"></div>
 
     <aside class="explorer-sidebar hidden" id="scm-sidebar">
       <div class="sidebar-header">
@@ -161,7 +165,6 @@
       </div>
 
       <div class="bottom-panel" id="bottom-panel">
-        <div class="pane-resizer pane-resizer-top" id="panel-resizer" role="separator" aria-label="Resize terminal panel" aria-controls="bottom-panel" aria-orientation="horizontal" tabindex="0"></div>
         <div class="panel-header">
           <div class="panel-tabs">
             <button class="panel-tab" data-tab="problems">Problems</button>
@@ -216,7 +219,6 @@
         </div>
       </div>
     </aside>
-    <div class="pane-resizer pane-resizer-left" id="ai-resizer" role="separator" aria-label="Resize AI panel" aria-controls="ai-sidebar" aria-orientation="vertical" tabindex="0"></div>
   </div>
 
   <footer class="ide-statusbar">
@@ -246,19 +248,16 @@
         <input type="text" id="modal-load-input" placeholder="Enter Sync Code..." />
         <button id="modal-load-btn" class="btn-primary">Load</button>
       </div>
+      <div id="user-workspaces-section" class="hidden" style="margin-top:14px;text-align:left;">
+        <div class="modal-divider">YOUR GITHUB CLOUD PROJECTS</div>
+        <div id="user-workspaces-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
       <button id="close-modal-btn" class="modal-close-link">Close</button>
     </div>
   </div>
 
-  <div class="modal-overlay hidden" id="utility-modal">
-    <div class="modal-card utility-modal-card">
-      <h3 id="utility-modal-title">Settings</h3>
-      <div id="utility-modal-content"></div>
-      <button id="close-utility-modal-btn" class="modal-close-link">Close</button>
-    </div>
-  </div>
-
   <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.58.0/min/vs/loader.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="cloud.js"></script>
   <script src="liquid-toggle.js"></script>
   <script src="liquid-navbar.js"></script>
