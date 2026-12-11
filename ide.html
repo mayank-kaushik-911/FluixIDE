@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>FluixIDE [Codespaces]</title>
+  <script>
+    try {
+      const savedTheme = localStorage.getItem('fluix_theme') || localStorage.getItem('fluix-theme');
+      if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
+    } catch (e) {}
+  </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@vscode/codicons@0.0.35/dist/codicon.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -31,7 +37,7 @@
         <span id="sync-code-display">Sync Code</span>
       </button>
 
-      <div id="theme-toggle-slot"></div>
+      <div id="theme-toggle-slot" title="Drag or tap to switch light and dark theme"></div>
 
       <button class="icon-btn" id="toggle-sidebar-btn" title="Toggle Primary Side Bar">
         <i class="codicon codicon-layout-sidebar-left"></i>
@@ -154,22 +160,12 @@
       </div>
 
       <div class="bottom-panel" id="bottom-panel">
-        <div
-          class="panel-resize-handle"
-          id="panel-resize-handle"
-          role="separator"
-          aria-label="Resize terminal panel"
-          aria-orientation="horizontal"
-          aria-controls="bottom-panel"
-          tabindex="0"
-        ></div>
         <div class="panel-header">
           <div class="panel-tabs">
             <button class="panel-tab" data-tab="problems">Problems</button>
             <button class="panel-tab" data-tab="output">Output</button>
             <button class="panel-tab" data-tab="debug">Debug Console</button>
             <button class="panel-tab active" data-tab="terminal">Terminal</button>
-            <button class="panel-tab" data-tab="preview">Preview</button>
             <button class="panel-tab" data-tab="ports">Ports</button>
           </div>
           <div class="panel-actions">
@@ -188,40 +184,10 @@
             <input type="text" id="terminal-input" autocomplete="off" spellcheck="false" />
           </div>
         </div>
-
-        <div class="preview-panel hidden" id="preview-panel">
-          <div class="preview-toolbar">
-            <span class="preview-entry" id="preview-entry">No HTML app selected</span>
-            <div class="preview-actions">
-              <button class="icon-btn" id="refresh-preview-btn" title="Refresh Preview">
-                <i class="codicon codicon-refresh"></i>
-              </button>
-              <button class="icon-btn" id="open-preview-btn" title="Open Preview in New Tab">
-                <i class="codicon codicon-link-external"></i>
-              </button>
-            </div>
-          </div>
-          <div class="preview-stage" id="preview-stage">
-            <div class="preview-empty" id="preview-empty">
-              <i class="codicon codicon-browser"></i>
-              <span>Create or open an HTML file to preview your app.</span>
-            </div>
-            <iframe id="preview-frame" title="Application preview" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe>
-          </div>
-        </div>
       </div>
     </section>
 
     <aside class="ai-sidebar" id="ai-sidebar">
-      <div
-        class="ai-resize-handle"
-        id="ai-resize-handle"
-        role="separator"
-        aria-label="Resize AI chat panel"
-        aria-orientation="vertical"
-        aria-controls="ai-sidebar"
-        tabindex="0"
-      ></div>
       <div class="sidebar-header">
         <span>CHAT</span>
         <div class="sidebar-actions">
