@@ -79,9 +79,13 @@
     try {
       localStorage.setItem("fluix_workspace_" + syncCode, JSON.stringify({ files, committedFiles, commits }));
       localStorage.setItem("fluix_active_code", syncCode);
-    } catch (_) {}
+    } catch (err) {
+      console.error("Unable to save workspace locally.", err);
+    }
     if (window.FluixCloud?.save) {
-      window.FluixCloud.save(syncCode, { files, committedFiles, commits }).catch(() => {});
+      window.FluixCloud.save(syncCode, { files, committedFiles, commits }).catch((err) => {
+        console.error("Unable to save workspace to cloud storage.", err);
+      });
     }
   }
 
@@ -95,13 +99,17 @@
     if (window.FluixCloud?.load) {
       try {
         loaded = await window.FluixCloud.load(syncCode);
-      } catch (_) {}
+      } catch (err) {
+        console.error("Unable to load workspace from cloud storage.", err);
+      }
     }
     if (!loaded) {
       try {
         const raw = localStorage.getItem("fluix_workspace_" + syncCode);
         if (raw) loaded = JSON.parse(raw);
-      } catch (_) {}
+      } catch (err) {
+        console.error("Unable to load workspace from local storage.", err);
+      }
     }
 
     if (loaded && loaded.files) {
@@ -133,7 +141,18 @@
       const li = document.createElement("li");
       li.className = "file-item" + (name === activeFile ? " active" : "");
       const modified = committedFiles[name] !== files[name];
-      li.innerHTML = `<i class="codicon codicon-file"></i><span>${name}</span>${modified ? '<span class="file-dot" title="Modified">●</span>' : ""}`;
+      const icon = document.createElement("i");
+      icon.className = "codicon codicon-file";
+      const label = document.createElement("span");
+      label.textContent = name;
+      li.append(icon, label);
+      if (modified) {
+        const dot = document.createElement("span");
+        dot.className = "file-dot";
+        dot.title = "Modified";
+        dot.textContent = "●";
+        li.appendChild(dot);
+      }
       li.onclick = () => openFile(name);
       list.appendChild(li);
     });
@@ -257,7 +276,14 @@
     changed.forEach((item) => {
       const li = document.createElement("li");
       li.className = "file-item";
-      li.innerHTML = `<i class="codicon codicon-diff"></i><span>${item.name}</span><span class="scm-status">${item.status}</span>`;
+      const icon = document.createElement("i");
+      icon.className = "codicon codicon-diff";
+      const label = document.createElement("span");
+      label.textContent = item.name;
+      const status = document.createElement("span");
+      status.className = "scm-status";
+      status.textContent = item.status;
+      li.append(icon, label, status);
       if (item.name in files) li.onclick = () => openFile(item.name);
       changesList.appendChild(li);
     });
@@ -266,7 +292,72 @@
     commits.slice(0, 10).forEach((c) => {
       const li = document.createElement("li");
       li.className = "file-item";
-      li.innerHTML = `<i class="codicon codicon-git-commit"></i><span>${c.message}</span>`; historyList.appendChild(li); }); }  function renderAll() { renderExplorer(); renderTabs(); renderEditor(); renderScm(); }  function openFile(name, skipNavSync) { if (!(name in files)) return; if (!openTabs.includes(name)) openTabs.push(name); activeFile = name; renderExplorer(); if (!skipNavSync) renderTabs(); renderEditor(); }  function closeTab(name) { const idx = openTabs.indexOf(name); if (idx === -1) return; openTabs.splice(idx, 1); if (activeFile === name) { activeFile = openTabs[Math.max(0, idx - 1)] \vert{}\vert{} null; } renderAll(); }  function createFile(rawName, content = "") { const name = (rawName \vert{}\vert{} "").trim().replace(/^\/+/, ""); if (!name) return; if (!(name in files)) files[name] = content; openFile(name); saveState(); renderAll(); }  function deleteFile(name) { const target = name \vert{}\vert{} activeFile; if (!target \vert{}\vert{} !(target in files)) return; delete files[target]; closeTab(target); saveState(); renderAll(); }  function commitChanges() { const input = $("scm-commit-input"); const msg = input?.value.trim() \vert{}\vert{} "Update workspace files"; committedFiles = { ...files }; commits.unshift({ id: Math.random().toString(16).slice(2, 9), message: msg, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), }); if (input) input.value = ""; saveState(); renderAll(); appendTerm(`Committed: "${msg}"`);
+      const icon = document.createElement("i");
+      icon.className = "codicon codicon-git-commit";
+      const label = document.createElement("span");
+      label.textContent = c.message;
+      li.append(icon, label);
+      historyList.appendChild(li);
+    });
+  }
+
+  function renderAll() {
+    renderExplorer();
+    renderTabs();
+    renderEditor();
+    renderScm();
+  }
+
+  function openFile(name, skipNavSync) {
+    if (!(name in files)) return;
+    if (!openTabs.includes(name)) openTabs.push(name);
+    activeFile = name;
+    renderExplorer();
+    if (!skipNavSync) renderTabs();
+    renderEditor();
+  }
+
+  function closeTab(name) {
+    const idx = openTabs.indexOf(name);
+    if (idx === -1) return;
+    openTabs.splice(idx, 1);
+    if (activeFile === name) {
+      activeFile = openTabs[Math.max(0, idx - 1)] || null;
+    }
+    renderAll();
+  }
+
+  function createFile(rawName, content = "") {
+    const name = (rawName || "").trim().replace(/^\/+/, "");
+    if (!name) return;
+    if (!(name in files)) files[name] = content;
+    openFile(name);
+    saveState();
+    renderAll();
+  }
+
+  function deleteFile(name) {
+    const target = name || activeFile;
+    if (!target || !(target in files)) return;
+    delete files[target];
+    closeTab(target);
+    saveState();
+    renderAll();
+  }
+
+  function commitChanges() {
+    const input = $("scm-commit-input");
+    const msg = input?.value.trim() || "Update workspace files";
+    committedFiles = { ...files };
+    commits.unshift({
+      id: Math.random().toString(16).slice(2, 9),
+      message: msg,
+      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    });
+    if (input) input.value = "";
+    saveState();
+    renderAll();
+    appendTerm(`Committed: "${escapeHtml(msg)}"`);
   }
 
   function appendTerm(html, cls = "") {
@@ -280,24 +371,49 @@
     if (body) body.scrollTop = body.scrollHeight;
   }
 
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
   function handleTerminalCommand(raw) {
     const cmd = raw.trim();
     if (!cmd) return;
-    appendTerm(`<span class="term-prompt">$</span> ${cmd.replace(/</g, "&lt;")}`); const parts = cmd.split(/\s+/); const base = parts[0];  if (base === "help") { appendTerm("Commands: <b>ls</b>, <b>touch &lt;file&gt;</b>, <b>cat &lt;file&gt;</b>, <b>rm &lt;file&gt;</b>, <b>clear</b>, <b>sync</b>", "term-muted"); } else if (base === "ls") { const list = Object.keys(files).sort().join("  "); appendTerm(list \vert{}\vert{} "(empty directory)", "term-muted"); } else if (base === "touch" && parts[1]) { createFile(parts[1], ""); appendTerm(`Created ${parts[1]}`, "term-muted");
+    appendTerm(`<span class="term-prompt">$</span> ${escapeHtml(cmd)}`);
+    const parts = cmd.split(/\s+/);
+    const base = parts[0];
+    if (base === "help") {
+      appendTerm("Commands: <b>ls</b>, <b>touch &lt;file&gt;</b>, <b>cat &lt;file&gt;</b>, <b>rm &lt;file&gt;</b>, <b>clear</b>, <b>sync</b>", "term-muted");
+    } else if (base === "ls") {
+      const list = Object.keys(files).sort().join("  ");
+      appendTerm(escapeHtml(list || "(empty directory)"), "term-muted");
+    } else if (base === "touch" && parts[1]) {
+      createFile(parts[1], "");
+      appendTerm(`Created ${escapeHtml(parts[1])}`, "term-muted");
     } else if (base === "cat" && parts[1]) {
       if (parts[1] in files) {
-        appendTerm(`<pre style="margin:4px 0;white-space:pre-wrap">${files[parts[1]].replace(/</g, "&lt;")}</pre>`); } else { appendTerm(`cat: ${parts[1]}: No such file`, "term-muted");
+        appendTerm(`<pre style="margin:4px 0;white-space:pre-wrap">${escapeHtml(files[parts[1]])}</pre>`);
+      } else {
+        appendTerm(`cat: ${escapeHtml(parts[1])}: No such file`, "term-muted");
       }
     } else if (base === "rm" && parts[1]) {
       if (parts[1] in files) {
         deleteFile(parts[1]);
-        appendTerm(`Removed ${parts[1]}`, "term-muted"); } else { appendTerm(`rm: ${parts[1]}: No such file`, "term-muted");
+        appendTerm(`Removed ${escapeHtml(parts[1])}`, "term-muted");
+      } else {
+        appendTerm(`rm: ${escapeHtml(parts[1])}: No such file`, "term-muted");
       }
     } else if (base === "clear") {
       if ($("terminal-output")) $("terminal-output").innerHTML = "";
     } else if (base === "sync") {
       saveState();
-      appendTerm(`Synced workspace ${syncCode}`, "term-muted"); } else { appendTerm(`bash: ${base}: command executed in cloud container`, "term-muted");
+      appendTerm(`Synced workspace ${escapeHtml(syncCode)}`, "term-muted");
+    } else {
+      appendTerm(`bash: ${escapeHtml(base)}: command executed in cloud container`, "term-muted");
     }
   }
 
@@ -380,16 +496,27 @@
           messages: chatHistory.slice(-10),
         }),
       });
-      const data = await res.json();
+      const rawResponse = await res.text();
+      let data;
+      try {
+        data = JSON.parse(rawResponse);
+      } catch {
+        throw new Error(`AI proxy returned invalid JSON (HTTP ${res.status}).`);
+      }
       if (!res.ok || data.error) {
         throw new Error(data.error || `HTTP ${res.status}`);
       }
-      const reply = data.reply || "Done.";
+      if (typeof data.reply !== "string" || !data.reply.trim()) {
+        throw new Error("AI proxy returned an empty response.");
+      }
+      const reply = data.reply;
       chatHistory.push({ role: "assistant", content: reply });
       const summary = applyAiFileActions(reply);
       if (pending) pending.textContent = summary;
     } catch (err) {
-      if (pending) pending.textContent = `Error: ${err.message}`;
+      const message = err instanceof Error ? err.message : "Unknown AI request error.";
+      console.error("AI request failed.", err);
+      if (pending) pending.textContent = `Error: ${message}`;
     } finally {
       if (sendBtn) sendBtn.disabled = false;
     }
@@ -539,7 +666,9 @@
       savedCode = localStorage.getItem("fluix_active_code");
       starterTemplate = localStorage.getItem("fluix_starter_template");
       if (starterTemplate) localStorage.removeItem("fluix_starter_template");
-    } catch (_) {}
+    } catch (err) {
+      console.error("Unable to read saved IDE preferences.", err);
+    }
 
     await loadWorkspace(pendingCode || savedCode || generateSyncCode(), starterTemplate);
     initMonaco();

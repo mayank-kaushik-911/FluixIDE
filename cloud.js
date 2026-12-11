@@ -10,7 +10,8 @@
           updatedAt: Date.now()
         }));
         return true;
-      } catch (_) {
+      } catch (err) {
+        console.error("Unable to save workspace to local storage.", err);
         return false;
       }
     },
@@ -20,7 +21,8 @@
       try {
         const raw = localStorage.getItem(PREFIX + code.toUpperCase());
         return raw ? JSON.parse(raw) : null;
-      } catch (_) {
+      } catch (err) {
+        console.error("Unable to load workspace from local storage.", err);
         return null;
       }
     }
