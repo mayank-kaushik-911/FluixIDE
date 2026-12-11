@@ -160,6 +160,7 @@
             <button class="panel-tab" data-tab="output">Output</button>
             <button class="panel-tab" data-tab="debug">Debug Console</button>
             <button class="panel-tab active" data-tab="terminal">Terminal</button>
+            <button class="panel-tab" data-tab="preview">Preview</button>
             <button class="panel-tab" data-tab="ports">Ports</button>
           </div>
           <div class="panel-actions">
@@ -176,6 +177,27 @@
           <div class="terminal-input-line">
             <span class="term-prompt">@user <span class="term-path" id="term-path">➜ /workspaces/FLUIX-SYNC (main) $</span></span>
             <input type="text" id="terminal-input" autocomplete="off" spellcheck="false" />
+          </div>
+        </div>
+
+        <div class="preview-panel hidden" id="preview-panel">
+          <div class="preview-toolbar">
+            <span class="preview-entry" id="preview-entry">No HTML app selected</span>
+            <div class="preview-actions">
+              <button class="icon-btn" id="refresh-preview-btn" title="Refresh Preview">
+                <i class="codicon codicon-refresh"></i>
+              </button>
+              <button class="icon-btn" id="open-preview-btn" title="Open Preview in New Tab">
+                <i class="codicon codicon-link-external"></i>
+              </button>
+            </div>
+          </div>
+          <div class="preview-stage" id="preview-stage">
+            <div class="preview-empty" id="preview-empty">
+              <i class="codicon codicon-browser"></i>
+              <span>Create or open an HTML file to preview your app.</span>
+            </div>
+            <iframe id="preview-frame" title="Application preview" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe>
           </div>
         </div>
       </div>

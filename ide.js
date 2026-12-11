@@ -310,6 +310,7 @@ function renderExplorerAndTabs(rebuildNavbar = true) {
   }
 
   renderSCM();
+  schedulePreviewRefresh();
 }
 
 function openFile(filename, syncNavbar = true) {
@@ -514,7 +515,7 @@ document.getElementById("scm-commit-input").addEventListener("keydown", async (e
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey || !e.shiftKey)) {
     e.preventDefault();
     const { hash, msg, status } = await commitAndSyncChanges();
-    appendTerm(`✔ [main ${hash}]${msg} (${status})`, "success"); } });  document.getElementById("scm-refresh-btn").onclick = () => renderSCM();  function promptCreateNewFile() { const name = prompt("Enter file name with extension (e.g. index.html, main.py, app.cpp, Main.java, script.js):"); if (!name) return; const cleanName = name.replace(/^\/+/, "").trim(); if (!cleanName) return; if (workspaceFiles[cleanName] !== undefined) { openFile(cleanName, true); return; } workspaceFiles[cleanName] = ""; dirtyFiles.add(cleanName); openFile(cleanName, false); renderExplorerAndTabs(true); }  document.getElementById("new-file-btn").onclick = promptCreateNewFile; document.getElementById("empty-new-file-btn").onclick = promptCreateNewFile;  document.getElementById("empty-open-ai-btn").onclick = () => { aiSidebar.classList.remove("hidden"); syncBackdrop(); scheduleEditorLayout(); aiPrompt.focus(); };  document.getElementById("delete-file-btn").onclick = () => { if (!activeFile) return alert("No active file selected to delete."); deleteFileFromWorkspace(activeFile); };  document.getElementById("toggle-panel-btn").onclick = () => { document.getElementById("bottom-panel").classList.toggle("hidden"); scheduleEditorLayout(); };  document.getElementById("close-panel-btn").onclick = () => { document.getElementById("bottom-panel").classList.add("hidden"); scheduleEditorLayout(); };  document.getElementById("toggle-ai-btn").onclick = () => { const willOpen = aiSidebar.classList.contains("hidden"); aiSidebar.classList.toggle("hidden"); if (willOpen && isPhoneViewport()) { explorerSidebar.classList.add("hidden"); scmSidebar.classList.add("hidden"); navExplorerBtn.classList.remove("active"); navScmBtn.classList.remove("active"); } syncBackdrop(); scheduleEditorLayout(); };  document.getElementById("close-ai-btn").onclick = () => { aiSidebar.classList.add("hidden"); syncBackdrop(); scheduleEditorLayout(); };  const terminalBody = document.getElementById("terminal-body"); const termInput = document.getElementById("terminal-input"); const termOutput = document.getElementById("terminal-output");     const termPathEl = document.getElementById("term-path") || document.querySelector(".term-path");  let currentDir = ""; let commandHistory = []; let historyIndex = -1; let outputLogs = ["[FluixIDE] Workspace initialized."]; let livePreviewUrl = null; let lastRuntimeError = "";  function logOutput(msg) { outputLogs.push(`[${new Date().toLocaleTimeString()}] ${msg}`); }  function updatePromptPath() { const rootPath = `/workspaces/${currentSyncCode}`;
+    appendTerm(`✔ [main ${hash}]${msg} (${status})`, "success"); } });  document.getElementById("scm-refresh-btn").onclick = () => renderSCM();  function promptCreateNewFile() { const name = prompt("Enter file name with extension (e.g. index.html, main.py, app.cpp, Main.java, script.js):"); if (!name) return; const cleanName = name.replace(/^\/+/, "").trim(); if (!cleanName) return; if (workspaceFiles[cleanName] !== undefined) { openFile(cleanName, true); return; } workspaceFiles[cleanName] = ""; dirtyFiles.add(cleanName); openFile(cleanName, false); renderExplorerAndTabs(true); }  document.getElementById("new-file-btn").onclick = promptCreateNewFile; document.getElementById("empty-new-file-btn").onclick = promptCreateNewFile;  document.getElementById("empty-open-ai-btn").onclick = () => { aiSidebar.classList.remove("hidden"); syncBackdrop(); scheduleEditorLayout(); aiPrompt.focus(); };  document.getElementById("delete-file-btn").onclick = () => { if (!activeFile) return alert("No active file selected to delete."); deleteFileFromWorkspace(activeFile); };  document.getElementById("toggle-panel-btn").onclick = () => { document.getElementById("bottom-panel").classList.toggle("hidden"); scheduleEditorLayout(); };  document.getElementById("close-panel-btn").onclick = () => { document.getElementById("bottom-panel").classList.add("hidden"); scheduleEditorLayout(); };  document.getElementById("toggle-ai-btn").onclick = () => { const willOpen = aiSidebar.classList.contains("hidden"); aiSidebar.classList.toggle("hidden"); if (willOpen && isPhoneViewport()) { explorerSidebar.classList.add("hidden"); scmSidebar.classList.add("hidden"); navExplorerBtn.classList.remove("active"); navScmBtn.classList.remove("active"); } syncBackdrop(); scheduleEditorLayout(); };  document.getElementById("close-ai-btn").onclick = () => { aiSidebar.classList.add("hidden"); syncBackdrop(); scheduleEditorLayout(); };  const terminalBody = document.getElementById("terminal-body"); const termInput = document.getElementById("terminal-input"); const termOutput = document.getElementById("terminal-output");     const termPathEl = document.getElementById("term-path") || document.querySelector(".term-path");  let currentDir = ""; let commandHistory = []; let historyIndex = -1;     let outputLogs = ["[FluixIDE] Workspace initialized."]; let livePreviewUrl = null; let lastRuntimeError = ""; let previewRefreshTimer = null;  function logOutput(msg) { outputLogs.push(`[${new Date().toLocaleTimeString()}] ${msg}`); }  function updatePromptPath() { const rootPath = `/workspaces/${currentSyncCode}`;
   const displayPath = currentDir ? `${rootPath}/${currentDir}` : rootPath;
   if (termPathEl) termPathEl.textContent = `➜ ${displayPath} (main)$`;
 }
@@ -592,6 +593,40 @@ function buildLivePreview(entryHtml = "index.html") {
   const blob = new Blob([html], { type: "text/html" });
   livePreviewUrl = URL.createObjectURL(blob);
   return livePreviewUrl;
+}
+
+function getPreviewEntry() {
+  if (activeFile && /\.(html?|htm)$/i.test(activeFile)) return activeFile;
+  if (workspaceFiles["index.html"] !== undefined) return "index.html";
+  return getVisibleFiles().find((filename) => /\.(html?|htm)$/i.test(filename)) || null;
+}
+
+function refreshPreview() {
+  const frame = document.getElementById("preview-frame");
+  const empty = document.getElementById("preview-empty");
+  const entryLabel = document.getElementById("preview-entry");
+  const entry = getPreviewEntry();
+
+  if (!entry) {
+    frame.removeAttribute("src");
+    frame.classList.add("hidden");
+    empty.classList.remove("hidden");
+    entryLabel.textContent = "No HTML app selected";
+    return;
+  }
+
+  const url = buildLivePreview(entry);
+  if (!url) return;
+  empty.classList.add("hidden");
+  frame.classList.remove("hidden");
+  frame.src = url;
+  entryLabel.textContent = entry;
+}
+
+function schedulePreviewRefresh() {
+  if (document.getElementById("preview-panel").classList.contains("hidden")) return;
+  clearTimeout(previewRefreshTimer);
+  previewRefreshTimer = setTimeout(refreshPreview, 350);
 }
 
 function executeJSFile(filename) {
@@ -849,6 +884,14 @@ document.getElementById("clear-terminal-btn").onclick = () => (termOutput.innerH
 const auxPanelView = document.createElement("div");
 auxPanelView.className = "aux-panel-view hidden";
 terminalBody.parentElement.appendChild(auxPanelView);
+const previewPanel = document.getElementById("preview-panel");
+const bottomPanel = document.getElementById("bottom-panel");
+
+document.getElementById("refresh-preview-btn").onclick = refreshPreview;
+document.getElementById("open-preview-btn").onclick = () => {
+  const url = buildLivePreview(getPreviewEntry() || "index.html");
+  if (url) window.open(url, "_blank");
+};
 
 document.querySelectorAll(".panel-tab").forEach((tabBtn) => {
   tabBtn.addEventListener("click", () => {
@@ -858,11 +901,22 @@ document.querySelectorAll(".panel-tab").forEach((tabBtn) => {
 
     if (target === "terminal") {
       auxPanelView.classList.add("hidden");
+      previewPanel.classList.add("hidden");
+      bottomPanel.classList.remove("preview-active");
       terminalBody.classList.remove("hidden");
       termInput.focus();
     } else {
       terminalBody.classList.add("hidden");
-      auxPanelView.classList.remove("hidden");
+      if (target === "preview") {
+        auxPanelView.classList.add("hidden");
+        previewPanel.classList.remove("hidden");
+        bottomPanel.classList.add("preview-active");
+        refreshPreview();
+      } else {
+        previewPanel.classList.add("hidden");
+        bottomPanel.classList.remove("preview-active");
+        auxPanelView.classList.remove("hidden");
+      }
       if (target === "problems") {
         auxPanelView.innerHTML = `<div class="term-muted">No problems have been detected in the workspace.</div>`;
       } else if (target === "output") {
@@ -900,7 +954,7 @@ async function triggerSyncAndOpenModal() {
 document.getElementById("modal-load-btn").onclick = () => {
   const code = document.getElementById("modal-load-input").value.trim().toUpperCase();
   if (!code) return;
-  window.location.href = `ide.html?code=${encodeURIComponent(code)}`; };  const aiMessages = document.getElementById("ai-messages"); const aiPrompt = document.getElementById("ai-prompt"); let chatHistory = [];  function applyCodeToEditor(targetFile, newCode) { const cleanFile = targetFile.replace(/^\/+/, "").trim(); const isNewFile = !Object.prototype.hasOwnProperty.call(workspaceFiles, cleanFile); workspaceFiles[cleanFile] = newCode; dirtyFiles.add(cleanFile);  if (isNewFile) { renderExplorerAndTabs(true); } else { renderSCM(); }  if (activeFile !== cleanFile) { openFile(cleanFile, true); } else if (editor) { editor.setValue(newCode); } }  function resolveTargetFileForBlock(langTag, explicitFile) { if (explicitFile && explicitFile.trim()) { return explicitFile.trim().replace(/^\/+/, ""); }    const tag = (langTag || "").trim().toLowerCase(); const visible = getVisibleFiles();  if (tag && Object.prototype.hasOwnProperty.call(workspaceFiles, tag)) return tag;  if (activeFile) { const activeExt = activeFile.split(".").pop().toLowerCase(); const extByLang = { html: ["html", "htm"], css: ["css", "scss"], js: ["js", "mjs", "jsx"], javascript: ["js", "mjs", "jsx"], ts: ["ts", "tsx"], typescript: ["ts", "tsx"], json: ["json"], py: ["py"], python: ["py"], cpp: ["cpp", "cc", "cxx"], c: ["c", "h"], java: ["java"], go: ["go"], rust: ["rs"], md: ["md"], markdown: ["md"], };  const matchingExts = extByLang[tag]; if (matchingExts) { if (matchingExts.includes(activeExt)) return activeFile; const matchedFile = visible.find((f) => matchingExts.includes(f.split(".").pop().toLowerCase())); if (matchedFile) return matchedFile; } return activeFile; }    return DEFAULT_FILENAME_BY_LANG[tag] || (tag ? `main.${tag}` : "index.html");
+  window.location.href = `ide.html?code=${encodeURIComponent(code)}`; };  const aiMessages = document.getElementById("ai-messages"); const aiPrompt = document.getElementById("ai-prompt"); let chatHistory = [];  function applyCodeToEditor(targetFile, newCode) { const cleanFile = targetFile.replace(/^\/+/, "").trim(); const isNewFile = !Object.prototype.hasOwnProperty.call(workspaceFiles, cleanFile); workspaceFiles[cleanFile] = newCode; dirtyFiles.add(cleanFile);  if (isNewFile) { renderExplorerAndTabs(true); } else { renderSCM(); }    if (activeFile !== cleanFile) { openFile(cleanFile, true); } else if (editor) { editor.setValue(newCode); } schedulePreviewRefresh(); }  function resolveTargetFileForBlock(langTag, explicitFile) { if (explicitFile && explicitFile.trim()) { return explicitFile.trim().replace(/^\/+/, ""); }    const tag = (langTag || "").trim().toLowerCase(); const visible = getVisibleFiles();  if (tag && Object.prototype.hasOwnProperty.call(workspaceFiles, tag)) return tag;  if (activeFile) { const activeExt = activeFile.split(".").pop().toLowerCase(); const extByLang = { html: ["html", "htm"], css: ["css", "scss"], js: ["js", "mjs", "jsx"], javascript: ["js", "mjs", "jsx"], ts: ["ts", "tsx"], typescript: ["ts", "tsx"], json: ["json"], py: ["py"], python: ["py"], cpp: ["cpp", "cc", "cxx"], c: ["c", "h"], java: ["java"], go: ["go"], rust: ["rs"], md: ["md"], markdown: ["md"], };  const matchingExts = extByLang[tag]; if (matchingExts) { if (matchingExts.includes(activeExt)) return activeFile; const matchedFile = visible.find((f) => matchingExts.includes(f.split(".").pop().toLowerCase())); if (matchedFile) return matchedFile; } return activeFile; }    return DEFAULT_FILENAME_BY_LANG[tag] || (tag ? `main.${tag}` : "index.html");
 }
 
 function renderAIResponse(bubble, replyText) {
