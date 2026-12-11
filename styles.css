@@ -531,24 +531,22 @@ html, body {
 .panel-tabs {
   display: flex;
   align-items: center;
-  gap: 12px;
   overflow-x: auto;
 }
 
-.panel-tab {
-  border: 0;
-  background: transparent;
-  color: var(--fg-muted);
-  font-size: 11px;
-  text-transform: uppercase;
-  padding: 6px 0;
-  cursor: pointer;
-  border-bottom: 1px solid transparent;
+.panel-tabs .nimbus-nav {
+  --n-tint: var(--bg-hover);
+  --n-fg: var(--fg-bright);
+  --n-fg-soft: var(--fg-muted);
+  --n-rim: var(--border);
+  padding: 1px 2px;
 }
 
-.panel-tab.active {
-  color: var(--fg-bright);
-  border-bottom-color: var(--accent);
+.panel-tabs .nimbus-item {
+  height: 22px;
+  padding: 0 8px;
+  font-size: 10.5px;
+  text-transform: uppercase;
 }
 
 .panel-actions {
@@ -600,6 +598,58 @@ html, body {
   background: transparent;
   color: var(--fg-bright);
   font: inherit;
+}
+
+.panel-view {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.panel-empty-state {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--fg-muted);
+  font-size: 12px;
+}
+
+.panel-empty-state .codicon {
+  font-size: 18px;
+}
+
+.preview-panel {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+}
+
+.preview-toolbar {
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel);
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+
+.preview-address {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#app-preview-frame {
+  width: 100%;
+  flex: 1;
+  border: 0;
+  background: #ffffff;
 }
 
 .ai-sidebar {

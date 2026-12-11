@@ -1,0 +1,54 @@
+name: Deploy FluixIDE to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate runtime configuration
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          AI_PROXY_URL: ${{ vars.AI_PROXY_URL }}
+        run: |
+          node <<'NODE'
+          const fs = require("fs");
+          const required = ["SUPABASE_URL", "SUPABASE_ANON_KEY"];
+          const missing = required.filter((name) => !process.env[name]);
+          if (missing.length) {
+            throw new Error(`Missing GitHub Actions secrets: ${missing.join(", ")}`);
+          }
+
+          const config = {
+            supabaseUrl: process.env.SUPABASE_URL,
+            supabaseAnonKey: process.env.SUPABASE_ANON_KEY,
+            aiProxyUrl: process.env.AI_PROXY_URL || ""
+          };
+          fs.writeFileSync("cloud-config.js", `window.FluixCloudConfig = ${JSON.stringify(config)};\n`);
+          NODE
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

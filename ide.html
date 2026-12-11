@@ -168,15 +168,9 @@
       <div class="bottom-panel" id="bottom-panel">
         <div class="pane-resizer pane-resizer-top" id="panel-resizer" role="separator" aria-label="Resize terminal panel" aria-controls="bottom-panel" aria-orientation="horizontal" tabindex="0"></div>
         <div class="panel-header">
-          <div class="panel-tabs">
-            <button class="panel-tab" data-tab="problems">Problems</button>
-            <button class="panel-tab" data-tab="output">Output</button>
-            <button class="panel-tab" data-tab="debug">Debug Console</button>
-            <button class="panel-tab active" data-tab="terminal">Terminal</button>
-            <button class="panel-tab" data-tab="ports">Ports</button>
-          </div>
+          <div class="panel-tabs" id="panel-tabs" aria-label="Panel views"></div>
           <div class="panel-actions">
-            <span class="shell-badge hide-mobile"><i class="codicon codicon-terminal"></i> bash</span>
+            <span class="shell-badge hide-mobile" id="panel-context-badge"><i class="codicon codicon-terminal"></i> bash</span>
             <button class="icon-btn" id="clear-terminal-btn" title="Clear Terminal"><i class="codicon codicon-trash"></i></button>
             <button class="icon-btn" id="close-panel-btn" title="Close Panel"><i class="codicon codicon-close"></i></button>
           </div>
@@ -190,6 +184,49 @@
             <span class="term-prompt">@user <span class="term-path" id="term-path">➜ /workspaces/FLUIX-SYNC (main) $</span></span>
             <input type="text" id="terminal-input" autocomplete="off" spellcheck="false" />
           </div>
+        </div>
+
+        <div class="panel-view hidden" id="problems-panel" data-panel-view="problems">
+          <div class="panel-empty-state">
+            <i class="codicon codicon-check-all"></i>
+            <span>No problems detected</span>
+          </div>
+        </div>
+
+        <div class="panel-view hidden" id="output-panel" data-panel-view="output">
+          <div class="panel-empty-state">
+            <i class="codicon codicon-output"></i>
+            <span>Workspace output will appear here</span>
+          </div>
+        </div>
+
+        <div class="panel-view hidden" id="debug-panel" data-panel-view="debug">
+          <div class="panel-empty-state">
+            <i class="codicon codicon-debug-console"></i>
+            <span>Debug console is ready</span>
+          </div>
+        </div>
+
+        <div class="panel-view hidden" id="ports-panel" data-panel-view="ports">
+          <div class="panel-empty-state">
+            <i class="codicon codicon-radio-tower"></i>
+            <span>No forwarded ports</span>
+          </div>
+        </div>
+
+        <div class="panel-view preview-panel hidden" id="preview-panel" data-panel-view="preview">
+          <div class="preview-toolbar">
+            <span class="preview-address" id="preview-address">Local preview</span>
+            <button class="icon-btn" id="refresh-preview-btn" title="Refresh Preview">
+              <i class="codicon codicon-refresh"></i>
+            </button>
+          </div>
+          <iframe
+            id="app-preview-frame"
+            title="Website preview"
+            sandbox="allow-scripts"
+            referrerpolicy="no-referrer"
+          ></iframe>
         </div>
       </div>
     </section>
@@ -269,6 +306,7 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.58.0/min/vs/loader.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="cloud-config.js"></script>
   <script src="cloud.js"></script>
   <script src="liquid-toggle.js"></script>
   <script src="liquid-navbar.js"></script>

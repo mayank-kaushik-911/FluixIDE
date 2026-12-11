@@ -1,5 +1,5 @@
 (function () {
-  const AI_PROXY_URL = "https://fluix-ai-proxy.mayankaushik911.workers.dev";
+  const AI_PROXY_URL = window.FluixCloudConfig?.aiProxyUrl || "";
 
   const STARTER_TEMPLATES = {
     JavaScript: {
@@ -35,6 +35,8 @@
   let monacoReady = false;
   let ignoreEditorChange = false;
   let liquidNavInstance = null;
+  let panelNavInstance = null;
+  let activePanel = "terminal";
   let chatHistory = [];
   let syncCode = "";
   const DEFAULT_PANE_SIZES = {
@@ -302,6 +304,141 @@
     renderTabs();
     renderEditor();
     renderScm();
+  }
+
+  function panelIcon(name) {
+    const icons = {
+      problems: "error",
+      output: "output",
+      debug: "debug-console",
+      terminal: "terminal",
+      ports: "radio-tower",
+      preview: "open-preview",
+    };
+    return `<i class="codicon codicon-${icons[name]}" aria-hidden="true"></i>`;
+  }
+
+  function renderPanelTabs() {
+    const slot = $("panel-tabs");
+    if (!slot || !window.mountLiquidNavbar) return;
+
+    const panels = [
+      { id: "problems", label: "Problems" },
+      { id: "output", label: "Output" },
+      { id: "debug", label: "Debug Console" },
+      { id: "terminal", label: "Terminal" },
+      { id: "ports", label: "Ports" },
+      { id: "preview", label: "Preview" },
+    ];
+    const items = panels.map((panel) => ({
+      label: panel.label,
+      icon: panelIcon(panel.id),
+      closable: false,
+    }));
+    const active = Math.max(0, panels.findIndex((panel) => panel.id === activePanel));
+    const onChange = (idx) => setActivePanel(panels[idx]?.id || "terminal");
+
+    if (!panelNavInstance) {
+      panelNavInstance = window.mountLiquidNavbar(slot, {
+        items,
+        active,
+        sound: true,
+        onChange,
+      });
+      slot.querySelector(".nimbus-nav")?.setAttribute("aria-label", "Panel views");
+    } else {
+      panelNavInstance.update(items, active, { onChange });
+    }
+  }
+
+  function setActivePanel(panelId) {
+    const validPanels = ["problems", "output", "debug", "terminal", "ports", "preview"];
+    activePanel = validPanels.includes(panelId) ? panelId : "terminal";
+
+    document.querySelectorAll("[data-panel-view]").forEach((view) => {
+      view.classList.toggle("hidden", view.dataset.panelView !== activePanel);
+    });
+    $("terminal-body")?.classList.toggle("hidden", activePanel !== "terminal");
+    $("clear-terminal-btn")?.classList.toggle("hidden", activePanel !== "terminal");
+    $("panel-context-badge")?.classList.toggle("hidden", activePanel !== "terminal");
+    $("panel-tabs")?.querySelector(".nimbus-nav")?.setAttribute("data-active-panel", activePanel);
+
+    if (activePanel === "preview") renderPreview();
+    if (activePanel !== "terminal") $("bottom-panel")?.classList.remove("hidden");
+  }
+
+  function getPreviewEntry() {
+    if (files["index.html"]) return "index.html";
+    if (files["index.htm"]) return "index.htm";
+    return Object.keys(files).find((name) => /\.html?$/i.test(name)) || null;
+  }
+
+  function resolvePreviewPath(entry, resource) {
+    const cleanResource = resource.split(/[?#]/)[0].replace(/^\/+/, "");
+    if (!cleanResource) return null;
+    const entryParts = entry.split("/");
+    entryParts.pop();
+    const parts = [...entryParts, ...cleanResource.split("/")];
+    const resolved = [];
+    parts.forEach((part) => {
+      if (!part || part === ".") return;
+      if (part === "..") resolved.pop();
+      else resolved.push(part);
+    });
+    return resolved.join("/");
+  }
+
+  function buildPreviewDocument() {
+    const entry = getPreviewEntry();
+    if (!entry) {
+      const scriptName = ["index.js", "app.js", "main.js"].find((name) => files[name] !== undefined);
+      if (!scriptName) {
+        return {
+          entry: null,
+          document: "<!doctype html><html><body><main><h1>Preview unavailable</h1><p>Add an HTML file or a JavaScript entry file to preview this app.</p></main></body></html>",
+        };
+      }
+      const parser = new DOMParser();
+      const preview = parser.parseFromString("<!doctype html><html><head><meta charset=\"UTF-8\"></head><body><main id=\"app\"></main></body></html>", "text/html");
+      const style = preview.createElement("style");
+      style.textContent = "body{font-family:system-ui,sans-serif;margin:0;background:#0b132b;color:#f1f7ff}main{padding:24px}";
+      preview.head.appendChild(style);
+      const script = preview.createElement("script");
+      script.textContent = files[scriptName];
+      preview.body.appendChild(script);
+      return {
+        entry: scriptName,
+        document: "<!doctype html>\n" + preview.documentElement.outerHTML,
+      };
+    }
+
+    const parser = new DOMParser();
+    const preview = parser.parseFromString(files[entry], "text/html");
+    preview.querySelectorAll("link[rel~='stylesheet'][href]").forEach((link) => {
+      const path = resolvePreviewPath(entry, link.getAttribute("href") || "");
+      if (!path || files[path] === undefined) return;
+      const style = preview.createElement("style");
+      style.textContent = files[path];
+      link.replaceWith(style);
+    });
+    preview.querySelectorAll("script[src]").forEach((script) => {
+      const path = resolvePreviewPath(entry, script.getAttribute("src") || "");
+      if (!path || files[path] === undefined) return;
+      const inlineScript = preview.createElement("script");
+      inlineScript.textContent = files[path];
+      script.replaceWith(inlineScript);
+    });
+    return { entry, document: "<!doctype html>\n" + preview.documentElement.outerHTML };
+  }
+
+  function renderPreview() {
+    const frame = $("app-preview-frame");
+    const address = $("preview-address");
+    if (!frame) return;
+
+    const preview = buildPreviewDocument();
+    if (address) address.textContent = preview.entry ? `Preview: ${preview.entry}` : "Preview unavailable";
+    frame.srcdoc = preview.document;
   }
 
   function openFile(name, skipNavSync) {
@@ -657,6 +794,9 @@
     if (sendBtn) sendBtn.disabled = true;
 
     try {
+      if (!AI_PROXY_URL) {
+        throw new Error("AI proxy is not configured.");
+      }
       const res = await fetch(AI_PROXY_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -815,6 +955,9 @@
 
     $("toggle-panel-btn")?.addEventListener("click", () => $("bottom-panel")?.classList.toggle("hidden"));
     $("close-panel-btn")?.addEventListener("click", () => $("bottom-panel")?.classList.add("hidden"));
+    renderPanelTabs();
+    setActivePanel(activePanel);
+    $("refresh-preview-btn")?.addEventListener("click", renderPreview);
     const setAiVisibility = (visible) => {
       $("ai-sidebar")?.classList.toggle("hidden", !visible);
       $("ai-resizer")?.classList.toggle("hidden", !visible);
@@ -903,8 +1046,11 @@
       defaultSize: DEFAULT_PANE_SIZES.ai,
     });
 
-    window.FluixCloud?.getUser?.().then(updateAuthUI);
-    window.FluixCloud?.onAuthStateChange?.(updateAuthUI);
+    window.FluixCloud?.getUser?.()
+      .then(updateAuthUI)
+      .catch((error) => console.error("Unable to load the signed-in user.", error));
+    window.FluixCloud?.onAuthStateChange?.(updateAuthUI)
+      .catch((error) => console.error("Unable to watch authentication state.", error));
 
     let pendingCode = null;
     let savedCode = null;

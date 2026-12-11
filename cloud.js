@@ -1,11 +1,26 @@
 (function () {
-  const SUPABASE_URL = "https://ckyenablqdkmtmgmbjrx.supabase.co";
-  const SUPABASE_ANON_KEY = "sb_publishable_SmFNO3mls1CGgoY16uzKYg_ls4WbcFO";
   const LOCAL_PREFIX = "fluix_cloud_";
 
   let sb = null;
-  if (window.supabase && SUPABASE_URL.startsWith("https://")) {
-    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  let initialization = null;
+
+  async function initialize() {
+    if (initialization) return initialization;
+
+    initialization = (async () => {
+      if (!window.supabase) {
+        throw new Error("Supabase client failed to load.");
+      }
+
+      const config = window.FluixCloudConfig;
+      if (!config.supabaseUrl || !config.supabaseAnonKey) {
+        throw new Error("Cloud configuration is incomplete.");
+      }
+
+      sb = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
+    })();
+
+    return initialization;
   }
 
   window.FluixCloud = {
@@ -14,7 +29,7 @@
     },
 
     async signInWithGitHub() {
-      if (!sb) throw new Error("Add your Supabase Project URL and Publishable key in cloud.js first.");
+      await initialize();
       const redirectTo = window.location.origin + window.location.pathname.replace(/[^/]*$/, "ide.html");
       const { error } = await sb.auth.signInWithOAuth({
         provider: "github",
@@ -27,12 +42,12 @@
     },
 
     async signOut() {
-      if (!sb) return;
+      await initialize();
       await sb.auth.signOut();
     },
 
     async getUser() {
-      if (!sb) return null;
+      await initialize();
       const { data } = await sb.auth.getUser();
       const user = data?.user;
       if (!user) return null;
@@ -45,9 +60,9 @@
       };
     },
 
-    onAuthStateChange(callback) {
-      if (!sb) return;
-      sb.auth.onAuthStateChange(async (_event, session) => {
+    async onAuthStateChange(callback) {
+      await initialize();
+      return sb.auth.onAuthStateChange(async (_event, session) => {
         if (!session?.user) {
           callback(null);
           return;
@@ -69,7 +84,7 @@
         localStorage.setItem(LOCAL_PREFIX + cleanCode, JSON.stringify({ ...payload, updatedAt: Date.now() }));
       } catch (_) {}
 
-      if (!sb) return false;
+      await initialize();
       const user = await this.getUser();
       const { error } = await sb.from("workspaces").upsert({
         sync_code: cleanCode,
@@ -81,6 +96,9 @@
         updated_at: new Date().toISOString()
       }, { onConflict: "sync_code" });
 
+      if (error) {
+        console.error("Unable to save workspace to Supabase.", error);
+      }
       return !error;
     },
 
@@ -88,13 +106,17 @@
       if (!code) return null;
       const cleanCode = code.trim().toUpperCase();
 
-      if (sb) {
+      await initialize();
+      {
         const { data, error } = await sb
           .from("workspaces")
           .select("files, committed_files, commits, updated_at")
           .eq("sync_code", cleanCode)
           .maybeSingle();
 
+        if (error) {
+          console.error("Unable to load workspace from Supabase.", error);
+        }
         if (!error && data) {
           const normalized = {
             files: data.files || {},
@@ -118,7 +140,7 @@
     },
 
     async listUserWorkspaces() {
-      if (!sb) return [];
+      await initialize();
       const user = await this.getUser();
       if (!user) return [];
       const { data, error } = await sb
@@ -127,7 +149,11 @@
         .eq("user_id", user.id)
         .order("updated_at", { ascending: false })
         .limit(10);
-      return error ? [] : (data || []);
+      if (error) {
+        console.error("Unable to list user workspaces from Supabase.", error);
+        return [];
+      }
+      return data || [];
     }
   };
 })();
