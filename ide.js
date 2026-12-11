@@ -37,6 +37,11 @@
   let liquidNavInstance = null;
   let chatHistory = [];
   let syncCode = "";
+  const DEFAULT_PANE_SIZES = {
+    explorer: 220,
+    panel: 185,
+    ai: 280,
+  };
 
   const $ = (id) => document.getElementById(id);
 
@@ -75,18 +80,29 @@
     return out;
   }
 
-  function saveState() {
+  async function saveState({ announce = false } = {}) {
+    const status = $("cloud-status-text");
+    if (announce && status) status.textContent = "Syncing…";
+
+    let saved = true;
     try {
       localStorage.setItem("fluix_workspace_" + syncCode, JSON.stringify({ files, committedFiles, commits }));
       localStorage.setItem("fluix_active_code", syncCode);
     } catch (err) {
+      saved = false;
       console.error("Unable to save workspace locally.", err);
     }
     if (window.FluixCloud?.save) {
-      window.FluixCloud.save(syncCode, { files, committedFiles, commits }).catch((err) => {
+      try {
+        const cloudSaved = await window.FluixCloud.save(syncCode, { files, committedFiles, commits });
+        if (cloudSaved === false) saved = false;
+      } catch (err) {
+        saved = false;
         console.error("Unable to save workspace to cloud storage.", err);
-      });
+      }
     }
+    if (announce && status) status.textContent = saved ? "Synced" : "Sync failed";
+    return saved;
   }
 
   async function loadWorkspace(code, starterTemplate) {
@@ -345,7 +361,7 @@
     renderAll();
   }
 
-  function commitChanges() {
+  async function commitChanges() {
     const input = $("scm-commit-input");
     const msg = input?.value.trim() || "Update workspace files";
     committedFiles = { ...files };
@@ -355,9 +371,172 @@
       time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
     });
     if (input) input.value = "";
-    saveState();
+    await saveState({ announce: true });
     renderAll();
     appendTerm(`Committed: "${escapeHtml(msg)}"`);
+  }
+
+  function initPaneResizer({ handleId, targetId, storageKey, direction, min, max, defaultSize }) {
+    const handle = $(handleId);
+    const target = $(targetId);
+    if (!handle || !target) return;
+
+    let savedSize = Number.NaN;
+    try {
+      savedSize = Number.parseInt(localStorage.getItem(storageKey) || "", 10);
+    } catch (err) {
+      console.error("Unable to load panel size.", err);
+    }
+    const initialSize = Number.isFinite(savedSize) ? savedSize : defaultSize;
+    const applySize = (size) => {
+      const clamped = Math.min(max, Math.max(min, size));
+      target.style[direction === "horizontal" ? "height" : "width"] = `${clamped}px`;
+      handle.setAttribute("aria-valuemin", String(min));
+      handle.setAttribute("aria-valuemax", String(max));
+      handle.setAttribute("aria-valuenow", String(clamped));
+      return clamped;
+    };
+    applySize(initialSize);
+
+    const reset = () => {
+      try {
+        localStorage.removeItem(storageKey);
+      } catch (err) {
+        console.error("Unable to reset panel size.", err);
+      }
+      applySize(defaultSize);
+      editor?.layout();
+    };
+
+    handle.addEventListener("dblclick", reset);
+    handle.addEventListener("keydown", (event) => {
+      if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+      event.preventDefault();
+      const current = Number.parseInt(handle.getAttribute("aria-valuenow") || String(defaultSize), 10);
+      const grow = direction === "left"
+        ? event.key === "ArrowLeft"
+        : direction === "horizontal"
+          ? event.key === "ArrowUp"
+          : event.key === "ArrowRight";
+      const adjusted = applySize(current + (grow ? 10 : -10));
+      try {
+        localStorage.setItem(storageKey, String(adjusted));
+      } catch (err) {
+        console.error("Unable to save panel size.", err);
+      }
+      editor?.layout();
+    });
+
+    handle.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      const start = direction === "horizontal" ? event.clientY : event.clientX;
+      const startSize = target.getBoundingClientRect()[direction === "horizontal" ? "height" : "width"];
+      handle.classList.add("dragging");
+      handle.setPointerCapture(event.pointerId);
+
+      const onMove = (moveEvent) => {
+        const pointer = direction === "horizontal" ? moveEvent.clientY : moveEvent.clientX;
+        const delta = pointer - start;
+        const next = direction === "left" || direction === "horizontal" ? startSize - delta : startSize + delta;
+        applySize(next);
+        editor?.layout();
+      };
+      const onEnd = () => {
+        handle.classList.remove("dragging");
+        handle.removeEventListener("pointermove", onMove);
+        handle.removeEventListener("pointerup", onEnd);
+        handle.removeEventListener("pointercancel", onEnd);
+        try {
+          localStorage.setItem(storageKey, handle.getAttribute("aria-valuenow") || String(defaultSize));
+        } catch (err) {
+          console.error("Unable to save panel size.", err);
+        }
+      };
+
+      handle.addEventListener("pointermove", onMove);
+      handle.addEventListener("pointerup", onEnd);
+      handle.addEventListener("pointercancel", onEnd);
+    });
+  }
+
+  function openUtilityModal(title, content) {
+    const modal = $("utility-modal");
+    $("utility-modal-title").textContent = title;
+    $("utility-modal-content").replaceChildren(content);
+    modal?.classList.remove("hidden");
+  }
+
+  function openAccountModal() {
+    const savedName = localStorage.getItem("fluix_account_name") || "";
+    const content = document.createElement("div");
+    content.innerHTML = `
+      <p class="settings-note">Your profile is stored on this device and used to personalize your workspace.</p>
+      <label class="settings-field">
+        Display name
+        <input id="account-name-input" type="text" maxlength="60" autocomplete="name" value="">
+      </label>
+      <div class="settings-actions"><button class="btn-primary" id="save-account-btn">Save profile</button></div>
+    `;
+    content.querySelector("#account-name-input").value = savedName;
+    content.querySelector("#save-account-btn").addEventListener("click", () => {
+      const name = content.querySelector("#account-name-input").value.trim();
+      try {
+        localStorage.setItem("fluix_account_name", name);
+      } catch (err) {
+        console.error("Unable to save account profile.", err);
+        appendTerm("Unable to save account profile.", "term-muted");
+        return;
+      }
+      $("utility-modal")?.classList.add("hidden");
+      appendTerm(name ? `Account profile saved for ${escapeHtml(name)}.` : "Account profile cleared.", "term-muted");
+    });
+    openUtilityModal("Account", content);
+  }
+
+  function openSettingsModal() {
+    const content = document.createElement("div");
+    content.innerHTML = `
+      <label class="settings-field">
+        Theme
+        <select id="theme-setting">
+          <option value="dark">Dark</option>
+          <option value="light">Light</option>
+        </select>
+      </label>
+      <p class="settings-note">Drag the separators beside the file, terminal, and AI panels. Double-click a separator to reset it.</p>
+      <div class="settings-actions">
+        <button class="btn-secondary" id="reset-panels-btn">Reset panel sizes</button>
+        <button class="btn-primary" id="save-settings-btn">Save settings</button>
+      </div>
+    `;
+    const themeSelect = content.querySelector("#theme-setting");
+    themeSelect.value = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+    content.querySelector("#reset-panels-btn").addEventListener("click", () => {
+      Object.entries(DEFAULT_PANE_SIZES).forEach(([name, size]) => {
+        try {
+          localStorage.removeItem(`fluix_pane_${name}`);
+        } catch (err) {
+          console.error("Unable to reset panel size.", err);
+        }
+        const target = $(name === "panel" ? "bottom-panel" : `${name}-sidebar`);
+        if (target) target.style[name === "panel" ? "height" : "width"] = `${size}px`;
+      });
+      editor?.layout();
+    });
+    content.querySelector("#save-settings-btn").addEventListener("click", () => {
+      document.documentElement.dataset.theme = themeSelect.value;
+      try {
+        localStorage.setItem("fluix_theme", themeSelect.value);
+      } catch (err) {
+        console.error("Unable to save theme setting.", err);
+      }
+      $("utility-modal")?.classList.add("hidden");
+      if (editor && window.monaco) {
+        editor.updateOptions({ theme: themeSelect.value === "light" ? "vs" : "vs-dark" });
+      }
+    });
+    openUtilityModal("Settings", content);
   }
 
   function appendTerm(html, cls = "") {
@@ -608,6 +787,12 @@
     $("close-panel-btn")?.addEventListener("click", () => $("bottom-panel")?.classList.add("hidden"));
     $("toggle-ai-btn")?.addEventListener("click", () => $("ai-sidebar")?.classList.toggle("hidden"));
     $("close-ai-btn")?.addEventListener("click", () => $("ai-sidebar")?.classList.add("hidden"));
+    $("account-btn")?.addEventListener("click", openAccountModal);
+    $("settings-btn")?.addEventListener("click", openSettingsModal);
+    $("close-utility-modal-btn")?.addEventListener("click", () => $("utility-modal")?.classList.add("hidden"));
+    $("utility-modal")?.addEventListener("click", (event) => {
+      if (event.target === $("utility-modal")) $("utility-modal")?.classList.add("hidden");
+    });
 
     $("clear-terminal-btn")?.addEventListener("click", () => {
       if ($("terminal-output")) $("terminal-output").innerHTML = "";
@@ -655,6 +840,34 @@
         await loadWorkspace(targetCode);
         closeCloudModal();
       }
+    });
+
+    initPaneResizer({
+      handleId: "explorer-resizer",
+      targetId: "explorer-sidebar",
+      storageKey: "fluix_pane_explorer",
+      direction: "right",
+      min: 150,
+      max: 420,
+      defaultSize: DEFAULT_PANE_SIZES.explorer,
+    });
+    initPaneResizer({
+      handleId: "panel-resizer",
+      targetId: "bottom-panel",
+      storageKey: "fluix_pane_panel",
+      direction: "horizontal",
+      min: 100,
+      max: 500,
+      defaultSize: DEFAULT_PANE_SIZES.panel,
+    });
+    initPaneResizer({
+      handleId: "ai-resizer",
+      targetId: "ai-sidebar",
+      storageKey: "fluix_pane_ai",
+      direction: "left",
+      min: 220,
+      max: 520,
+      defaultSize: DEFAULT_PANE_SIZES.ai,
     });
 
     let pendingCode = null;

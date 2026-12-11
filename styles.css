@@ -228,6 +228,65 @@ html, body {
   min-height: 0;
 }
 
+.pane-resizer {
+  position: relative;
+  z-index: 20;
+  flex: none;
+  touch-action: none;
+  background: transparent;
+}
+
+.pane-resizer::after {
+  content: "";
+  position: absolute;
+  background: transparent;
+  transition: background-color 120ms ease;
+}
+
+.pane-resizer:hover::after,
+.pane-resizer.dragging::after,
+.pane-resizer:focus-visible::after {
+  background: var(--accent);
+}
+
+.pane-resizer-right,
+.pane-resizer-left {
+  width: 5px;
+  cursor: col-resize;
+}
+
+.pane-resizer-right::after,
+.pane-resizer-left::after {
+  top: 0;
+  bottom: 0;
+  width: 2px;
+}
+
+.pane-resizer-right::after {
+  left: 1px;
+}
+
+.pane-resizer-left::after {
+  right: 1px;
+}
+
+.pane-resizer-top {
+  height: 5px;
+  cursor: row-resize;
+  margin-top: -5px;
+}
+
+.pane-resizer-top::after {
+  left: 0;
+  right: 0;
+  height: 2px;
+  top: 1px;
+}
+
+.explorer-sidebar.hidden + .pane-resizer-right {
+  display: none;
+}
+
 .sidebar-header {
   height: 34px;
   padding: 0 10px 0 14px;
@@ -749,6 +808,51 @@ html, body {
   color: var(--fg-muted);
   cursor: pointer;
   font-size: 12.5px;
+}
+
+.utility-modal-card {
+  text-align: left;
+}
+
+.utility-modal-card h3 {
+  text-align: center;
+}
+
+.utility-modal-card .modal-close-link {
+  display: block;
+  margin: 14px auto 0;
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: var(--fg);
+}
+
+.settings-field input,
+.settings-field select {
+  height: 34px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--fg-bright);
+  padding: 0 10px;
+}
+
+.settings-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.settings-note {
+  margin: 0 0 14px;
+  color: var(--fg-muted);
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 @media (max-width: 768px) {
