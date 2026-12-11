@@ -606,20 +606,6 @@ html, body {
   overflow: auto;
 }
 
-.panel-empty-state {
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  color: var(--fg-muted);
-  font-size: 12px;
-}
-
-.panel-empty-state .codicon {
-  font-size: 18px;
-}
-
 .preview-panel {
   display: flex;
   flex-direction: column;

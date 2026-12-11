@@ -308,11 +308,7 @@
 
   function panelIcon(name) {
     const icons = {
-      problems: "error",
-      output: "output",
-      debug: "debug-console",
       terminal: "terminal",
-      ports: "radio-tower",
       preview: "open-preview",
     };
     return `<i class="codicon codicon-${icons[name]}" aria-hidden="true"></i>`;
@@ -323,11 +319,7 @@
     if (!slot || !window.mountLiquidNavbar) return;
 
     const panels = [
-      { id: "problems", label: "Problems" },
-      { id: "output", label: "Output" },
-      { id: "debug", label: "Debug Console" },
       { id: "terminal", label: "Terminal" },
-      { id: "ports", label: "Ports" },
       { id: "preview", label: "Preview" },
     ];
     const items = panels.map((panel) => ({
@@ -352,7 +344,7 @@
   }
 
   function setActivePanel(panelId) {
-    const validPanels = ["problems", "output", "debug", "terminal", "ports", "preview"];
+    const validPanels = ["terminal", "preview"];
     activePanel = validPanels.includes(panelId) ? panelId : "terminal";
 
     document.querySelectorAll("[data-panel-view]").forEach((view) => {
