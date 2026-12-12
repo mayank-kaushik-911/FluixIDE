@@ -77,8 +77,12 @@
 
   function generateSyncCode() {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const randomValues = new Uint8Array(24);
+    crypto.getRandomValues(randomValues);
     let out = "FLUIX-";
-    for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    for (const value of randomValues) {
+      out += chars[value % chars.length];
+    }
     return out;
   }
 

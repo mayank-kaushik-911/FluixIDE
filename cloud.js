@@ -85,16 +85,12 @@
       } catch (_) {}
 
       await initialize();
-      const user = await this.getUser();
-      const { error } = await sb.from("workspaces").upsert({
-        sync_code: cleanCode,
-        user_id: user ? user.id : null,
-        github_username: user ? user.username : null,
-        files: payload.files || {},
-        committed_files: payload.committedFiles || {},
-        commits: payload.commits || [],
-        updated_at: new Date().toISOString()
-      }, { onConflict: "sync_code" });
+      const { error } = await sb.rpc("save_workspace", {
+        p_code: cleanCode,
+        p_files: payload.files || {},
+        p_committed_files: payload.committedFiles || {},
+        p_commits: payload.commits || []
+      });
 
       if (error) {
         console.error("Unable to save workspace to Supabase.", error);
@@ -108,11 +104,9 @@
 
       await initialize();
       {
-        const { data, error } = await sb
-          .from("workspaces")
-          .select("files, committed_files, commits, updated_at")
-          .eq("sync_code", cleanCode)
-          .maybeSingle();
+        const { data, error } = await sb.rpc("load_workspace", {
+          p_code: cleanCode
+        }).maybeSingle();
 
         if (error) {
           console.error("Unable to load workspace from Supabase.", error);
@@ -140,20 +134,7 @@
     },
 
     async listUserWorkspaces() {
-      await initialize();
-      const user = await this.getUser();
-      if (!user) return [];
-      const { data, error } = await sb
-        .from("workspaces")
-        .select("sync_code, updated_at")
-        .eq("user_id", user.id)
-        .order("updated_at", { ascending: false })
-        .limit(10);
-      if (error) {
-        console.error("Unable to list user workspaces from Supabase.", error);
-        return [];
-      }
-      return data || [];
+      return [];
     }
   };
 })();

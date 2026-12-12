@@ -14,33 +14,30 @@ create index if not exists workspaces_user_id_updated_at_idx
 
 alter table public.workspaces enable row level security;
 
+revoke all on public.workspaces from anon;
 grant select, insert, update on public.workspaces
-  to anon, authenticated;
+  to authenticated;
 
-create policy "Anyone can read workspaces"
+drop policy if exists "Anyone can read workspaces" on public.workspaces;
+drop policy if exists "Users can insert their own workspaces" on public.workspaces;
+drop policy if exists "Users can update owned or unowned workspaces" on public.workspaces;
+
+-- Security update: workspace data is accessible only to its authenticated owner.
+create policy "Users can read their own workspaces"
   on public.workspaces
   for select
-  to anon, authenticated
-  using (true);
+  to authenticated
+  using (user_id = (select auth.uid()));
 
 create policy "Users can insert their own workspaces"
   on public.workspaces
   for insert
-  to anon, authenticated
-  with check (
-    auth.uid() is null
-    or user_id = auth.uid()
-  );
+  to authenticated
+  with check (user_id = (select auth.uid()));
 
-create policy "Users can update owned or unowned workspaces"
+create policy "Users can update their own workspaces"
   on public.workspaces
   for update
-  to anon, authenticated
-  using (
-    user_id is null
-    or auth.uid() = user_id
-  )
-  with check (
-    user_id is null
-    or auth.uid() = user_id
-  );
+  to authenticated
+  using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()));
