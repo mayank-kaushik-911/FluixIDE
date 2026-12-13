@@ -16,7 +16,7 @@ begin
     set access_hash = extensions.digest(sync_code, 'sha256')
     where access_hash is null
       and sync_code is not null;
-  end;
+  end if;
 end;
 $$;
 
