@@ -148,8 +148,14 @@ const $=s=>document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms)),
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
 
 /* Route project & GitHub login */
+function newSyncCode(){
+  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',v=new Uint8Array(24);
+  crypto.getRandomValues(v);
+  return 'FLUIX-'+Array.from(v,x=>chars[x%chars.length]).join('');
+}
 function launchProject(template){
   try {
+    localStorage.setItem('fluix_pending_sync_code', newSyncCode());
     if (template && template !== 'blank') localStorage.setItem('fluix_starter_template', template);
     else localStorage.removeItem('fluix_starter_template');
   } catch (e) {}
