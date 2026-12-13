@@ -1,3 +1,7 @@
+drop policy if exists "Users can read their own workspaces" on public.workspaces;
+drop policy if exists "Users can insert their own workspaces" on public.workspaces;
+drop policy if exists "Users can update their own workspaces" on public.workspaces;
+
 create extension if not exists pgcrypto with schema extensions;
 
 alter table public.workspaces
