@@ -391,13 +391,13 @@
       if (!scriptName) {
         return {
           entry: null,
-          document: "<!doctype html><html><body><main><h1>Preview unavailable</h1><p>Add an HTML file or a JavaScript entry file to preview this app.</p></main></body></html>",
+          document: "<!doctype html><html><head><style>html,body{scrollbar-width:none}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}</style></head><body><main><h1>Preview unavailable</h1><p>Add an HTML file or a JavaScript entry file to preview this app.</p></main></body></html>",
         };
       }
       const parser = new DOMParser();
       const preview = parser.parseFromString("<!doctype html><html><head><meta charset=\"UTF-8\"></head><body><main id=\"app\"></main></body></html>", "text/html");
       const style = preview.createElement("style");
-      style.textContent = "body{font-family:system-ui,sans-serif;margin:0;background:#0b132b;color:#f1f7ff}main{padding:24px}";
+      style.textContent = "body{font-family:system-ui,sans-serif;margin:0;background:#0b132b;color:#f1f7ff}main{padding:24px}html,body{scrollbar-width:none}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}";
       preview.head.appendChild(style);
       const script = preview.createElement("script");
       script.textContent = files[scriptName];
@@ -424,6 +424,9 @@
       inlineScript.textContent = files[path];
       script.replaceWith(inlineScript);
     });
+    const scrollbarStyle = preview.createElement("style");
+    scrollbarStyle.textContent = "html,body{scrollbar-width:none}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}";
+    preview.head.appendChild(scrollbarStyle);
     return { entry, document: "<!doctype html>\n" + preview.documentElement.outerHTML };
   }
 
