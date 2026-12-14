@@ -833,6 +833,7 @@
       const box = $("editor-container");
       if (!box) return;
       const isDark = document.documentElement.getAttribute("data-theme") !== "light";
+      box.innerHTML = ""; // remove the temporary fallback textarea before Monaco mounts
       editor = window.monaco.editor.create(box, {
         value: activeFile ? files[activeFile] || "" : "",
         language: activeFile ? detectLang(activeFile) : "plaintext",
