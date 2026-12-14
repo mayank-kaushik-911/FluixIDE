@@ -720,8 +720,13 @@
     } else if (base === "clear") {
       if ($("terminal-output")) $("terminal-output").innerHTML = "";
     } else if (base === "sync") {
-      saveState();
-      appendTerm(`Synced workspace ${syncCode}`, "term-muted"); } else { appendTerm(`bash: ${base}: command executed in cloud container`, "term-muted");
+      saveState().then((synced) => {
+        appendTerm(
+          synced ? `Synced workspace ${syncCode}` : `Sync failed for workspace ${syncCode}`,
+          synced ? "term-muted" : "term-error"
+        );
+      });
+    } else { appendTerm(`bash: ${base}: command executed in cloud container`, "term-muted");
     }
   }
 

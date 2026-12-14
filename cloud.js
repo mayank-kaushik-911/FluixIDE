@@ -13,7 +13,7 @@
       }
 
       const config = window.FluixCloudConfig;
-      if (!config.supabaseUrl || !config.supabaseAnonKey) {
+      if (!config?.supabaseUrl || !config?.supabaseAnonKey) {
         throw new Error("Cloud configuration is incomplete.");
       }
 

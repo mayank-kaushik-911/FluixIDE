@@ -582,6 +582,10 @@ html, body {
   color: var(--fg-muted);
 }
 
+.term-error {
+  color: #ef4444;
+}
+
 .term-prompt {
   color: #4ec9b0;
 }
