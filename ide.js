@@ -238,6 +238,7 @@
     if (langBtn) langBtn.textContent = lang.toUpperCase();
 
     if (monacoReady && editor) {
+      editorBox.querySelectorAll("textarea.fallback-editor").forEach((t) => t.remove());
       ignoreEditorChange = true;
       const model = editor.getModel();
       if (model) {
